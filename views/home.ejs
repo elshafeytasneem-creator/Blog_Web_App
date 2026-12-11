@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Home</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffff;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .create-btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .create-btn:hover {
+            background-color: #0056b3;
+        }
+        .posts-container {
+            margin-top: 30px;
+        }
+
+        /* Post Card Styles */
+        .post-card {
+            position: relative;
+            background: #ffffff;
+            padding: 25px 20px 40px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Pin Button (Upper Left Corner) */
+        .pin-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* 3 Dots Menu (Upper Right Corner) */
+        .menu-container {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+        }
+        .menu-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #555;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 25px;
+            background: #ffffff;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            list-style: none;
+            padding: 5px 0;
+            margin: 0;
+            width: 90px;
+            z-index: 10;
+        }
+        .dropdown-menu li {
+            padding: 6px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .dropdown-menu li:hover {
+            background-color: #f1f1f1;
+        }
+
+        /* Like Button (Lower Right Corner) */
+        .like-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 22px;
+            cursor: pointer;
+            color: #ccc; /* Unpressed state */
+            transition: color 0.2s;
+        }
+        .like-btn.liked {
+            color: #ed4956; /* Instagram red/pink like color */
+        }
+        /* Pinned state for the pin button */
+        .pin-btn.pinned {
+            color: #007bff; /* Blue indicator for pinned state */
+            transform: rotate(45deg); /* Optional tilt effect */
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: #ffffff;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-btn:hover {
+            color: black;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h2>Welcome, <%= username %>!</h2>
+        <button id="openModalBtn" class="create-btn">+ Create a Post</button>
+    </header>
+
+    <main class="posts-container">
+        <h3>Your Posts</h3>
+        
+        <div id="posts-list">
+            <% if (!locals.posts || posts.length === 0) { %>
+                <p>No posts yet. Click "+ Create a Post" to write your first one!</p>
+            <% } else { %>
+                <% posts.forEach(function(post) { %>
+                    <div class="post-card">
+                        <!-- Pin Button (Upper Left) -->
+                        <button class="pin-btn" title="Pin Post">📌</button>
+
+                        <!-- 3 Dots Menu (Upper Right) -->
+                        <div class="menu-container">
+                            <button class="menu-btn">⋮</button>
+                            <ul class="dropdown-menu">
+                                <li><a href="#" onclick="openEditModal('<%= post.id %>', '<%= encodeURIComponent(post.title) %>', '<%= encodeURIComponent(post.content) %>')" style="text-decoration: none; color: inherit; display: block;">Edit</a></li>
+                                <li>
+                                    <form action="/delete-post/<%= post.id %>" method="POST" style="margin: 0;">
+                                        <button type="submit" style="background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; width: 100%; text-align: left;">Delete</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Post Content -->
+                        <h4 style="margin-top: 15px; margin-bottom: 5px;" name="postTitle"><%= post.title %></h4>
+                        <p style="margin-top: 5px; color: #444;" name="postContent"><%= post.content %></p>
+
+                        <!-- Like Button (Lower Right) -->
+                        <button class="like-btn" title="Like">❤</button>
+                    </div>
+                <% }); %>
+            <% } %>
+        </div>
+
+       <!-- Edit Post Modal -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <span id="closeEditModalBtn" class="close-btn">&times;</span>
+        <h3>Edit Post</h3>
+        <form id="editForm" method="POST" >
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="editPostTitle" name="postTitle" placeholder="Post Title" style="width: 100%; padding: 8px; box-sizing: border-box;" required>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <textarea id="editPostContent" name="postContent" placeholder="Write your content here..." rows="5" style="width: 100%; padding: 8px; box-sizing: border-box;" required></textarea>
+            </div>
+            
+            <button type="submit" class="create-btn">Update Post</button>
+        </form>
+    </div>
+</div>
+    </main>
+
+    <!-- Modal Popup -->
+    <div id="postModal" class="modal">
+        <div class="modal-content">
+            <span id="closeModalBtn" class="close-btn">&times;</span>
+            <h3>Create a New Post</h3>
+            <form action="/create-post" method="POST">
+                <div style="margin-bottom: 15px;">
+                    <input type="text" name="postTitle" placeholder="Post Title" style="width: 100%; padding: 8px; box-sizing: border-box;" required>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <textarea name="postContent" placeholder="Write your content here..." rows="5" style="width: 100%; padding: 8px; box-sizing: border-box;" required></textarea>
+                </div>
+                <button type="submit" class="create-btn">Publish</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Handling UI Interactions -->
+    <script>
+    // Modal controls
+    const modal = document.getElementById("postModal");
+    const openBtn = document.getElementById("openModalBtn");
+    const closeBtn = document.getElementById("closeModalBtn");
+
+    openBtn.onclick = () => modal.style.display = "block";
+    closeBtn.onclick = () => modal.style.display = "none";
+    window.onclick = (event) => { if (event.target == modal) modal.style.display = "none"; }
+
+    // Event delegation for Post Card interactions
+    document.addEventListener("click", function(event) {
+        // Handle 3-dots menu toggle
+        if (event.target.classList.contains("menu-btn")) {
+            document.querySelectorAll(".dropdown-menu").forEach(menu => {
+                if (menu !== event.target.nextElementSibling) menu.style.display = "none";
+            });
+            const dropdown = event.target.nextElementSibling;
+            dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+        } else {
+            document.querySelectorAll(".dropdown-menu").forEach(menu => menu.style.display = "none");
+        }
+
+        // Handle Like Button toggle
+        if (event.target.classList.contains("like-btn")) {
+            event.target.classList.toggle("liked");
+        }
+
+        // Handle Pin Button toggle & Reordering (Max 3)
+        if (event.target.classList.contains("pin-btn")) {
+            const postCard = event.target.closest(".post-card");
+            const postsList = document.getElementById("posts-list");
+            const currentlyPinned = document.querySelectorAll(".pin-btn.pinned").length;
+
+            if (event.target.classList.contains("pinned")) {
+                // Unpin it
+                event.target.classList.remove("pinned");
+                postCard.removeAttribute("data-pinned");
+                // Move back to regular position (append to the end or keep flow)
+                postsList.appendChild(postCard);
+            } else {
+                // Check if max 3 are already pinned
+                if (currentlyPinned >= 3) {
+                    alert("You can only pin a maximum of 3 posts!");
+                    return;
+                }
+                // Pin it
+                event.target.classList.add("pinned");
+                postCard.setAttribute("data-pinned", "true");
+                
+                // Move pinned post to the top of the list
+                postsList.prepend(postCard);
+            }
+        }
+    });
+
+    // Function to trigger the Edit modal and fill it with current post data
+    // Function to trigger the Edit modal and fill it with current post data
+function openEditModal(id, title, content) {
+    const editModal = document.getElementById("editModal");
+    const editForm = document.getElementById("editForm");
+    
+    // Set the form action dynamically to match the specific post ID
+    editForm.action = "/edit-post/" + id;
+    
+    // Fill inputs with decoded text
+    document.getElementById("editPostTitle").value = decodeURIComponent(title);
+    document.getElementById("editPostContent").value = decodeURIComponent(content);
+    
+    // Show modal
+    editModal.style.display = "block";
+}
+
+// Close handler for edit modal
+document.getElementById("closeEditModalBtn").onclick = () => {
+    document.getElementById("editModal").style.display = "none";
+};
+
+    
+    
+</script>
+</body>
+</html>
